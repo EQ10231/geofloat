@@ -57,7 +57,7 @@ The server listens on the `PORT` environment variable, which these hosts set for
   button in the next few seconds join the same lobby. Seats nobody takes are filled by bots, so a
   game always starts. Ranked lobbies only mix players within about 350 rating of each other.
 - **Hosted room**: Host room gives a 4-digit code. Friends press Join and type the code. The host
-  presses Start game; empty seats are filled by bots. Hosted and Play games do not change rating.
+  presses Start game. A hosted room needs at least 2 players and has no bots unless the host turns Bots on in the lobby; the host can also set the maximum number of players (2 to 6), which bots fill up to. Hosted and Play games do not change rating.
   Ranked and Play lobbies show a code too, and a friend can use it while the lobby still has a free seat.
 - **Rating** uses an Elo-style formula against all five other seats. Leaving a ranked game counts as
   falling at that moment: your place is the number of players still floating.

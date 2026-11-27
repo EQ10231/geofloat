@@ -227,6 +227,7 @@ button[disabled]{opacity:.5;cursor:default;transform:none}button:focus-visible{o
 #leftToast{top:1.5%!important}
 #chatwin{transform:translate(calc(104% + var(--cr,0px)),-50%)!important;visibility:hidden;transition:transform .24s ease,visibility 0s .24s!important}#chatwin.open{transform:translate(0,-50%)!important;visibility:visible;transition:transform .24s ease!important}
 #tooNarrow{position:fixed;inset:0;z-index:500;background:#0f1c3f;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font:18px/1.35 monospace}#tooNarrow[hidden]{display:none}#tooNarrow b{font-size:22px;letter-spacing:3px;color:#ffe066}
+#roomInfo{display:none!important}#roomBar{top:87px!important;gap:6px!important}#roomSet{display:flex;align-items:center;gap:8px;background:rgba(18,34,76,.82);padding:4px 10px}#roomSet[hidden]{display:none}#rsMaxV{font-family:var(--body);font-size:calc(var(--ft,20px)*1.15);color:#fff;white-space:nowrap;min-width:9.5em;text-align:center}#roomSet button{white-space:nowrap;font-size:calc(var(--ft,20px)*.95);padding:4px 10px;min-width:2.2em}#roomSet .rsSep{width:10px}#roomSet button:disabled,#startRoomBtn:disabled{opacity:.4;cursor:default;pointer-events:none}
 </style>
 
 <style id="bootcss">#stage{visibility:hidden}</style><script>setTimeout(function(){var b=document.getElementById("bootcss");if(b)b.remove();},8000);</script>
@@ -239,13 +240,13 @@ button[disabled]{opacity:.5;cursor:default;transform:none}button:focus-visible{o
     <div class="prompt panel" id="prompt"><div class="l1"><span class="eyebrow" id="eyebrow">NAME</span><span class="ptext" id="ptext"></span></div><div class="turn" id="turnTxt"></div></div>
     <div class="tr"><div class="pill panel"><span class="coin"></span><span id="wallet">0</span></div></div>
     <div class="side panel" id="side"><canvas id="sideIcon" width="15" height="18"></canvas><div class="vb"><i id="sideFill"></i></div></div>
-    <div id="roomBar" hidden><span id="roomInfo"></span><button id="startRoomBtn" hidden>Start game</button></div><div id="count" hidden></div>
+    <div id="roomBar" hidden><span id="roomInfo" hidden></span><div id="roomSet"><button id="rsBots" type="button">Bots: Off</button><span class="rsSep"></span><button id="rsMinus" type="button" aria-label="Fewer players">&minus;</button><span id="rsMaxV">Max players: 6</span><button id="rsPlus" type="button" aria-label="More players">+</button></div><button id="startRoomBtn" hidden>Start game</button></div><div id="count" hidden></div>
     <div id="chat"></div><div class="fsBtn" role="button" tabindex="0" title="Full screen"><canvas width="12" height="12"></canvas></div><div id="chatBtn" role="button" tabindex="0" title="Open chat" hidden><canvas id="chatCv" width="12" height="12"></canvas><span class="dot" hidden></span></div>
     <div id="specBar" hidden><span id="specTxt"></span><button id="specBtn">Continue</button></div><div class="inbox"><div class="fb" id="fb"></div><form id="form" autocomplete="off"><input id="answer" type="text" enterkeyhint="send" placeholder="Type a place" autocapitalize="words" autocomplete="off" spellcheck="false" disabled><button type="button" id="sendBtn" disabled>Enter</button></form></div>
   </div>
 
   <div class="screen" id="title" hidden><div class="mwrap"><div class="tlogo"><h1 id="tH1">GEOFLOAT</h1></div><div class="tsub"><span>A geography party game for six. Take turns naming a place that fits the prompt.</span><span>Too slow and you get zapped. Last one floating wins.</span></div><div class="menu tmenu"><button id="tPlay">Play</button><button class="ghost" id="tHow">How to play</button></div></div></div>
-  <div class="screen" id="menu"><div id="ver">online 9.5</div><div class="fsBtn" role="button" tabindex="0" title="Full screen"><canvas width="12" height="12"></canvas></div><div class="mwrap">
+  <div class="screen" id="menu"><div id="ver">online 9.8</div><div class="fsBtn" role="button" tabindex="0" title="Full screen"><canvas width="12" height="12"></canvas></div><div class="mwrap">
     <h1>GEOFLOAT</h1>
     <div class="rank" id="rankBox"></div>
     <div class="menu"><div class="modes"><button id="rankedBtn">Ranked<small id="rankedSub">Plains</small></button><button id="casualBtn">Play<small>No rating</small></button></div><div class="roomrow"><button class="ghost" id="createBtn">Host room</button><button class="ghost" id="joinBtn">Join</button></div><div id="netStat">Connecting…</div><div class="row3"><button class="ghost" id="shopBtn">Shop</button><button class="ghost" id="custBtn">Customize</button><button class="ghost" id="ladBtn">Ladder</button><button class="ghost" id="statsBtn">Stats</button><button class="ghost" id="howBtn" hidden>How to play</button><button class="ghost" id="menuBack">Back</button></div></div>
@@ -33878,20 +33879,20 @@ function chatSys(m){chatLine(`<i>${esc(m)}</i>`);}
 function chatSay(p,m){chatLine(`<b style="color:${p.color}">${esc(p.isHuman?(P.name||'You'):p.name)}</b> ${esc(m)}`);}
 function botSay(lines,prob,who){if(Math.random()>prob)return;const bots=(who?[who]:G.players.filter(p=>!p.isHuman&&p.alive&&!p.gone));if(!bots.length)return;const p=pick(bots);setTimeout(()=>{if(G.phase!=='menu')chatSay(p,pick(lines));},400+Math.random()*900);}
 function fadeTo(fn){const f=$('#fade');if(f.classList.contains('on')){fn();return;}f.classList.add('on');setTimeout(()=>{fn();setTimeout(()=>f.classList.remove('on'),90);},300);}
-function lobbyTextLocal(){$('#eyebrow').textContent='';{const rb=$('#roomBar'),on=!!G.priv&&G.phase==='lobby'&&G.count==null;rb.hidden=!on;if(on){$('#roomInfo').textContent=G.priv.go?'Filling the empty seats…':'This copy plays offline, so friends cannot join. Start to play with bots.';$('#startRoomBtn').hidden=G.priv.go;}if(G.priv&&G.count==null){lobbyLine('Room code: '+G.priv.code,false,G.joined+'/6');return;}}{const rc=G.joined&&G.pubCode?'Room code: '+G.pubCode:'';lobbyLine(G.count!=null?'Starting in '+G.count:G.joined?'Waiting for players':'Finding game',G.count==null,(G.count==null&&G.joined)?G.joined+'/6  ·  '+rc:rc);}}
+function lobbyTextLocal(){$('#eyebrow').textContent='';{const rb=$('#roomBar'),on=!!G.priv&&G.phase==='lobby'&&G.count==null;rb.hidden=!on;if(on){$('#roomInfo').textContent=G.priv.go?'Filling the empty seats…':'This copy plays offline, so friends cannot join. Start to play with bots.';$('#startRoomBtn').hidden=G.priv.go;$('#roomSet').hidden=G.priv.go;RS.host=true;RS.n=Math.max(1,G.joined);RS.draw();}if(G.priv&&G.count==null){lobbyLine('Room code: '+G.priv.code,false,G.joined+'/'+RS.max);return;}}{const rc=G.joined&&G.pubCode?'Room code: '+G.pubCode:'';lobbyLine(G.count!=null?'Starting in '+G.count:G.joined?'Waiting for players':'Finding game',G.count==null,(G.count==null&&G.joined)?G.joined+'/6  ·  '+rc:rc);}}
 function startGameLocal(mode){AU.init();G.lastMode=mode==='ranked'?'ranked':'casual';P.name=($('#myName').value||'').trim().slice(0,16)||defName();persist();G.mode=mode==='ranked'?'ranked':'casual';setArena(G.mode==='ranked'?myBg():ARENAS[0]);
-  G.pubCode=String(Math.floor(1000+Math.random()*9000));makePlayers();{const bots=G.players.slice(1).sort(()=>Math.random()-.5);G.players=[G.players[0]].concat(bots);G.players.forEach((q,i)=>{q.seat=i;});G.human=G.players[0];}const seatOff=Math.floor(Math.random()*6);G.players.forEach((p,i)=>{const sl=(i+seatOff)%6;p.slot=sl;p.x=SEATS[sl].x;p.y=SEATS[sl].y;});for(const p of G.players){p.gone=true;p.ox0=0;p.ox=0;}buildOverlay();showSheet(null);const hud=$('#hud');hud.hidden=false;hud.classList.add('lobby');$('#leaveConfirm').hidden=true;$('#leaveBtn').hidden=false;inputOn(false);
+  G.cap=null;G.priv=null;G.settled=null;G.pubCode=String(Math.floor(1000+Math.random()*9000));makePlayers();{const bots=G.players.slice(1).sort(()=>Math.random()-.5);G.players=[G.players[0]].concat(bots);G.players.forEach((q,i)=>{q.seat=i;});G.human=G.players[0];}const seatOff=Math.floor(Math.random()*6);G.players.forEach((p,i)=>{const sl=(i+seatOff)%6;p.slot=sl;p.x=SEATS[sl].x;p.y=SEATS[sl].y;});for(const p of G.players){p.gone=true;p.ox0=0;p.ox=0;}buildOverlay();showSheet(null);const hud=$('#hud');hud.hidden=false;hud.classList.add('lobby');$('#leaveConfirm').hidden=true;$('#leaveBtn').hidden=false;inputOn(false);
   $('#chatlog').innerHTML='';$('#chatBtn .dot').hidden=true;Object.assign(G,{phase:'lobby',lobbyT:0,joined:0,nextJoin:1.5,count:null,countT:0,joinOrder:[0,1,2,3,4,5],firstTurn:Math.floor(Math.random()*6),fairDone:false,promptNo:0,round:0,turnCount:0,timerMax:T0,lastPromptKeys:[],earned:0,best:null,given:0,parts:[],bolt:null,bird:null,placement:0,pops:0,queued:false,turnEl:0,cur:-1,used:new Set(),pAnswers:0});
   $('#wallet').textContent=P.wallet;$('#count').hidden=true;setFB('');lobbyText();}
 function lobbyTickLocal(dt){G.lobbyT+=dt;{const k=Math.floor(G.lobbyT*2.2)%3;if(k!==G.dotK){G.dotK=k;lobbyText();}}for(const p of G.players)if(p.joinT!=null&&p.joinT<1){p.joinT=Math.min(1,p.joinT+dt/.12);p.ox=0;}
-  if(G.count==null){if(G.joined<6&&G.lobbyT>=G.nextJoin&&!(G.priv&&!G.priv.go&&G.joined>=1)){const p=G.players[G.joinOrder[G.joined]];p.gone=false;p.joinT=0;p.snap=true;p.ord=G.joined;G.joined++;layoutSeats(0);chatSys((p.isHuman?'You':p.name)+' joined');if(!p.isHuman)botSay(['hi','hey','gl','hello!','gl hf'],.35,p);G.nextJoin=G.lobbyT+(G.joined===6?1.1:rnd(.45,1.4));AU.swoosh();if(G.mode==='ranked')setBub(p,'info',''+p.rating,null,9999);lobbyText();}
-    else if(G.joined===6&&G.lobbyT>=G.nextJoin){G.count=5;G.countT=0;elosOff();showCount(5);lobbyText();}}
+  if(G.count==null){if(G.joined<(G.cap||6)&&G.lobbyT>=G.nextJoin&&!(G.priv&&!G.priv.go&&G.joined>=1)){const p=G.players[G.joinOrder[G.joined]];p.gone=false;p.joinT=0;p.snap=true;p.ord=G.joined;G.joined++;layoutSeats(0);chatSys((p.isHuman?'You':p.name)+' joined');if(!p.isHuman)botSay(['hi','hey','gl','hello!','gl hf'],.35,p);G.nextJoin=G.lobbyT+(G.joined===(G.cap||6)?1.1:rnd(.45,1.4));AU.swoosh();if(G.mode==='ranked')setBub(p,'info',''+p.rating,null,9999);lobbyText();}
+    else if(G.joined===(G.cap||6)&&G.lobbyT>=G.nextJoin){G.count=5;G.countT=0;elosOff();showCount(5);lobbyText();}}
   else{G.countT+=dt;const n=Math.max(1,5-Math.floor(G.countT));if(n!==G.count){G.count=n;showCount(n);lobbyText();}if(G.countT>=5)beginPlay();}}
 function showCount(n){const c=$('#count');c.hidden=false;c.textContent=n;AU.tick(.2+(5-n)*.15);if(c.animate)c.animate([{opacity:.2},{opacity:1}],{duration:160});}
 function beginPlay(){chatSys('Game started');botSay(['gl all','good luck','lets go'],.6);$('#count').hidden=true;$('#hud').classList.remove('lobby');for(const p of G.players){p.ox=0;p.bub=null;}G.phase='newprompt';newFuse();
   pickPrompt();banner('TAKE OFF',G.prompt.text,1200);G.phaseT=1.4;G.pendingAfter=()=>beginTurn(G.firstTurn||0);setFB('');updateSide();inputOn(true);$('#answer').value='';$('#answer').focus();
   const ic=$('#sideIcon').getContext('2d');ic.clearRect(0,0,15,18);ic.drawImage(balloonSprite(PCOL[P.color||0],P.skin),0,0);}
-function nextAliveFrom(i){for(let k=1;k<=6;k++){const j=(i+k)%6;if(G.players[j].alive)return j;}return -1;}
+function nextAliveFrom(i){const N=G.players.length;for(let k=1;k<=N;k++){const j=(i+k)%N;if(G.players[j].alive)return j;}return -1;}
 function shouldRotatePrompt(i){if(!G.prompt)return true;if(G.popMark===i||(G.promptPops||0)>=2)return true;const avail=G.prompt.pool.filter(e=>!G.used.has(e.name)).length;if(avail<3)return true;if(G.prompt.pool.length-avail>=Math.max(6,Math.ceil(G.prompt.pool.length*.5)))return true;if((G.pTurns||0)>=(G.pLimit||15))return true;return false;}
 function beginTurn(i){if(!G.players[i]||!G.players[i].alive){i=nextAliveFrom(i);if(i<0)return;}
   if(shouldRotatePrompt(i)){const j=i;newPromptThen(()=>beginTurn(j));return;}G.pTurns=(G.pTurns||0)+1;
@@ -33944,12 +33945,12 @@ const ORD=['','1ST','2ND','3RD','4TH','5TH','6TH'];
 function settle(left){if(G.settled)return G.settled;const me=G.human;const bio0=arenaFor(P.rating);const place=left?Math.max(2,alive().length):(me.alive?1:(G.placement||alive().length+1));const win=place===1&&!left;P.stats.games++;if(win)P.stats.wins++;if(G.best)P.stats.best=Math.max(P.stats.best,G.best.tier);
   let d=0;if(G.mode==='ranked'){d=eloDelta(place);P.rating=Math.max(100,P.rating+d);P.stats.peak=Math.max(P.stats.peak||1000,P.rating);}
   if(!left){const bonus=win?WIN_BONUS:0;P.wallet+=G.earned+bonus;P.stats.tokens+=G.earned+bonus;}persist();
-  const newly=FIXED_ARENA?[]:syncUnlocks();const earned=G.earned+(win?WIN_BONUS:0),cells=[['PLACE',ORD[place]+' OF 6']];if(G.mode==='ranked')cells.push(['RATING',P.rating+' ('+(d>=0?'+':'')+d+')']);cells.push(['TOKENS','+'+earned]);
+  const newly=FIXED_ARENA?[]:syncUnlocks();const earned=G.earned+(win?WIN_BONUS:0),cells=[['PLACE',ORD[place]+' OF '+G.players.length]];if(G.mode==='ranked')cells.push(['RATING',P.rating+' ('+(d>=0?'+':'')+d+')']);cells.push(['TOKENS','+'+earned]);
   return G.settled={place,win,d,newly,cells,sub:G.mode==='ranked'?`Rating ${d>=0?'+':''}${d}  →  ${P.rating}`:'Casual game',title:win?'VICTORY':ORD[place]+' PLACE',mode:(G.mode==='ranked'?'Ranked game':'Casual game')+(arenaFor(P.rating).min<bio0.min?'  ·  You dropped down to '+arenaFor(P.rating).name:'')};}
 function gameOverLocal(left){if(G.phase==='over'||G.phase==='menu')return;const wasLobby=G.phase==='lobby',was=G.settled;G.phase='over';inputOn(false);$('#leaveConfirm').hidden=true;if(wasLobby){fadeTo(toMenu);return;}
-  if(was){specOff();if(left){summary();return;}const w=alive()[0];$('#turnTxt').textContent='';if(w)w.happy=3;banner((w?w.name.toUpperCase():'NOBODY')+' WINS','You finished '+ORD[was.place],2600);setTimeout(summary,2600);return;}
+  if(was){specOff();if(left){summary();return;}const w=alive()[0];$('#turnTxt').textContent='';if(w)w.happy=3;banner((w?w.name.toUpperCase():'NOBODY')+' WINS','You finished '+ORD[was.place],2600);setTimeout(()=>{if(G.phase==='over')summary();},2600);return;}
   const r=settle(left);if(left){G.settled=null;const rk=G.mode==='ranked';fadeTo(()=>{toMenu();if(rk&&r.newly&&r.newly.length)arenaUp(r.newly[r.newly.length-1]);else if(rk)leftToast(r.d,r.place);});return;}
-  $('#hud').classList.add('lobby');$('#eyebrow').textContent='';$('#ptext').textContent=r.win?'You win':'You fell';$('#turnTxt').textContent='';banner(r.title,r.sub+(r.win?'  ·  Win bonus +'+WIN_BONUS+' tokens':''),3400);if(r.win)victory();setTimeout(summary,3300);}
+  $('#hud').classList.add('lobby');$('#eyebrow').textContent='';$('#ptext').textContent=r.win?'You win':'You fell';$('#turnTxt').textContent='';banner(r.title,r.sub+(r.win?'  ·  Win bonus +'+WIN_BONUS+' tokens':''),3400);if(r.win)victory();setTimeout(()=>{if(G.phase==='over')summary();},3300);}
 const WIN_BONUS=250;function victory(){try{AU.victory();}catch(e){}const cols=['#ffe680','#ff5d8f','#4aa8ff','#4fe07a','#ffffff','#c07cff'];let k=0;const burst=()=>{for(let i=0;i<Math.round(60*(W+EXL+EXR)/W);i++)G.parts.push({x:rnd(-EXL,W+EXR),y:rnd(-30,0)-EYT,vx:rnd(-40,40),vy:rnd(-60,30),life:rnd(1.2,2.4),c:pick(cols)});if(++k<7)setTimeout(burst,380);};burst();}
 function showOver(o){toMenu();$('#overTitle').textContent=o.title;$('#overSub').textContent=o.sub||'';const cell=(k,v)=>`<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`;$('#overStats').innerHTML=o.cells.map(c=>cell(c[0],c[1])).join('');$('#againBtn').hidden=o.again===false;showSheet('#over');}
 $('#auBtn').addEventListener('click',()=>{AU.click();toMenu();});
@@ -34760,7 +34761,7 @@ P.bg=SAVE.get('bg','plains');P.basket=SAVE.get('basket','wicker');P.baskets=SAVE
 {const _p=persist;persist=function(){_p();SAVE.set('bg',P.bg);SAVE.set('basket',P.basket);SAVE.set('baskets',P.baskets);SAVE.set('lastArena',P.lastArena);};}
 // the background is whichever arena your rating is in right now; reaching a higher one shows a screen
 function syncUnlocks(){const cur=arenaFor(P.rating),last=ARENAS.find(a=>a.id===P.lastArena);const fresh=(last&&cur.min>last.min)?[cur]:[];
-  P.skins=P.skins.filter(k=>SKINS[k]&&k.indexOf('sk_')!==0);if(!P.skins.includes('classic'))P.skins.unshift('classic');if(!P.skins.includes(P.skin))P.skin='classic';P.baskets=P.baskets.filter(k=>BASKETS[k]);if(!P.baskets.includes('wicker'))P.baskets.unshift('wicker');if(!P.baskets.includes(P.basket))P.basket='wicker';
+  if(window.ITEMS_READY){P.skins=P.skins.filter(k=>SKINS[k]&&k.indexOf('sk_')!==0);if(!P.skins.includes('classic'))P.skins.unshift('classic');if(!P.skins.includes(P.skin))P.skin='classic';P.baskets=P.baskets.filter(k=>BASKETS[k]);if(!P.baskets.includes('wicker'))P.baskets.unshift('wicker');}if(!P.baskets.includes(P.basket))P.basket='wicker';
   if(P.lastArena!==cur.id){P.lastArena=cur.id;persist();}return fresh;}
 function myBg(){return arenaFor(P.rating);}
 function bgCanvas(id){const a=ARENAS.find(x=>x.id===id)||ARENAS[0];if(!BGC.has(a.id)){const c2=document.createElement('canvas');c2.width=W;c2.height=H;a.paint(c2.getContext('2d'));BGC.set(a.id,c2);}return BGC.get(a.id);}
@@ -35004,14 +35005,18 @@ setTimeout(()=>{if(G.phase==='menu')toTitle();},0);
 persist();
 
 // rooms: the buttons work in every build; only the online build can reach other players
-const ROOMS={host(){fadeTo(()=>{startGame('casual');G.priv={code:String(Math.floor(1000+Math.random()*9000)),go:false};G.nextJoin=.3;lobbyText();});},join(c){$('#joinErr').textContent='No room found. Joining friends needs the online version.';}};
+const ROOMS={host(){fadeTo(()=>{startGame('casual');RS.bots=false;RS.max=6;RS.host=true;RS.n=1;G.priv={code:String(Math.floor(1000+Math.random()*9000)),go:false};G.nextJoin=.3;lobbyText();});},join(c){$('#joinErr').textContent='No room found. Joining friends needs the online version.';}};
 $('#createBtn').onclick=()=>{AU.init();ROOMS.host();};
 $('#joinBtn').onclick=()=>{AU.init();$('#joinDlg').hidden=false;$('#codeIn').value='';$('#joinErr').textContent='';$('#codeIn').focus();};
 $('#joinNo').onclick=()=>{$('#joinDlg').hidden=true;};
 $('#codeIn').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,4);$('#joinErr').textContent='';});
 $('#codeIn').addEventListener('keydown',e=>{if(e.key==='Escape')$('#joinDlg').hidden=true;});
 $('#joinGo').onclick=()=>{const c=$('#codeIn').value.replace(/\D/g,'');if(c.length!==4){$('#joinErr').textContent='The code is 4 digits';return;}ROOMS.join(c);};
-$('#startRoomBtn').onclick=()=>{if(G.priv&&!G.priv.go){G.priv.go=true;G.nextJoin=G.lobbyT+.3;lobbyText();}};
+const RS={bots:false,max:6,host:true,n:1,push:null,
+  draw(){$('#rsBots').textContent='Bots: '+(RS.bots?'On':'Off');$('#rsMaxV').textContent='Max players: '+RS.max;$('#rsBots').disabled=!RS.host;$('#rsMinus').disabled=!RS.host||RS.max<=Math.max(2,RS.n);$('#rsPlus').disabled=!RS.host||RS.max>=6;$('#startRoomBtn').disabled=!(RS.n>=2||RS.bots);},
+  set(b,m){RS.bots=!!b;RS.max=Math.max(2,RS.n,Math.min(6,m));RS.draw();if(RS.push)RS.push();lobbyText();}};
+$('#rsBots').onclick=()=>{if(RS.host)RS.set(!RS.bots,RS.max);};$('#rsMinus').onclick=()=>{if(RS.host)RS.set(RS.bots,RS.max-1);};$('#rsPlus').onclick=()=>{if(RS.host)RS.set(RS.bots,RS.max+1);};
+$('#startRoomBtn').onclick=()=>{if(G.priv&&!G.priv.go&&RS.bots){G.cap=RS.max;G.players=G.players.slice(0,RS.max);G.firstTurn=Math.floor(Math.random()*G.players.length);buildOverlay();G.priv.go=true;G.nextJoin=G.lobbyT+.3;lobbyText();}};
 
 // join sound: the "balloon boop" Ethan picked, a soft round note with no air in it
 AU.swoosh=function(){if(!this.ctx||this.muted)return;const c=this.ctx,t=c.currentTime,d=.14,o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(330,t);o.frequency.exponentialRampToValueAtTime(440,t+d);g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(.09,t+.015);g.gain.exponentialRampToValueAtTime(0.0005,t+d);o.connect(g);g.connect(c.destination);o.start();o.stop(t+d+.02);};
@@ -35021,6 +35026,10 @@ addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('bu
 for(const e of document.querySelectorAll('.screen')){const bg=getComputedStyle(e).backgroundColor;if(bg&&!/rgba\(\s*\d+,\s*\d+,\s*\d+,\s*0\s*\)|transparent/.test(bg))e.style.boxShadow='0 0 0 300vmax '+bg;}
 // Continue on the new-biome screen leads on to the summary of the game that got you there
 {const b=$('#auBtn'),nb=b.cloneNode(true);b.parentNode.replaceChild(nb,b);nb.addEventListener('click',()=>{AU.click();const o=G.afterUp;G.afterUp=null;if(o)showOver(o);else toMenu();});}
+
+window.ITEMS_READY=true;try{syncUnlocks();}catch(e){}
+// a brand-new player starts as a random free animal with a random free balloon colour
+try{if(!SAVE.get('rolled',0)){SAVE.set('rolled',1);if(P.animal==='hippo'&&P.skin==='classic'&&!(P.stats&&P.stats.games)&&!P.wallet){const fa=Object.keys(ANIMALS).filter(k=>!ANIMALS[k].price),fs=Object.keys(SKINS).filter(k=>!SKINS[k].price);if(fa.length){P.animal=fa[Math.floor(Math.random()*fa.length)];if(!P.owned.includes(P.animal))P.owned.push(P.animal);}if(fs.length){P.skin=fs[Math.floor(Math.random()*fs.length)];if(!P.skins.includes(P.skin))P.skins.push(P.skin);}persist();}}}catch(e){}
 
 {const PW=150,PH=190,OX=75,OY=140,pc=document.createElement('canvas');pc.width=PW;pc.height=PH;const pg=pc.getContext('2d');pg.imageSmoothingEnabled=false;const dp0=drawPlayer;
 drawPlayer=function(p,opts){if(p.gone)return;if(opts&&opts.menu)return dp0(p,opts);const main=ctx,N=fit.N||1,X0=Math.round(p.x),Y0=Math.round(p.y),fy=p.fallY||0;
@@ -35041,13 +35050,13 @@ const NET={ws:null,ok:false,tries:0,lastType:0,typeT:null,
   typing(v){if(G.phase==='menu'||G.phase==='lobby'||G.phase==='over'||!G.human||!G.human.alive)return;clearTimeout(NET.typeT);const now=performance.now(),go=()=>{NET.lastType=performance.now();NET.send({t:'typing',text:String(v).slice(0,40)});};if(now-NET.lastType>90)go();else NET.typeT=setTimeout(go,95);}};
 const byPid=pid=>G.players.find(p=>p.pid===pid);
 function netPlayer(q,you){return {pid:q.pid,name:q.name,animal:ANIMALS[q.animal]?q.animal:'hippo',skin:SKINS[q.skin]?q.skin:'classic',basket:BASKETS[q.basket]?q.basket:'wicker',isHuman:q.pid===you,skill:0,seat:0,slot:0,x:SEATS[0].x,y:SEATS[0].y,color:skinCol(SKINS[q.skin]?q.skin:'classic'),balloons:2,alive:true,gone:false,bar:0,tokens:0,state:'idle',fallT:0,fallY:0,fallRot:0,drop:0,ph:rnd(0,6),bub:null,happy:0,rating:q.rating,slow:false,ox:0,ox0:0,joinT:0,snap:true};}
-function lobbyShell(mode){AU.init();G.mode=mode;G.players=[];G.human=null;G.room=null;buildOverlay();showSheet(null);const hud=$('#hud');hud.hidden=false;hud.classList.add('lobby');$('#leaveConfirm').hidden=true;$('#leaveBtn').hidden=false;inputOn(false);$('#roomBar').hidden=true;
+function lobbyShell(mode){AU.init();G.settled=null;G.mode=mode;G.players=[];G.human=null;G.room=null;buildOverlay();showSheet(null);const hud=$('#hud');hud.hidden=false;hud.classList.add('lobby');$('#leaveConfirm').hidden=true;$('#leaveBtn').hidden=false;inputOn(false);$('#roomBar').hidden=true;
   $('#chatlog').innerHTML='';$('#chatBtn .dot').hidden=true;Object.assign(G,{phase:'lobby',lobbyT:0,joined:0,count:null,promptNo:0,round:0,turnCount:0,earned:0,best:null,given:0,parts:[],bolt:null,bird:null,placement:0,pops:0,queued:false,turnEl:0,cur:-1,used:new Set(),pAnswers:0,prompt:null,zapInfo:null,pendingAfter:null,fuse:99,fuseMax:99});
   $('#wallet').textContent=P.wallet;$('#count').hidden=true;setFB('');lobbyText();}
 function startGame(mode,code){AU.init();if(mode==='ranked'||mode==='casual')G.lastMode=mode;P.name=($('#myName').value||P.name||'').trim().slice(0,16)||defName();persist();if(!NET.ok){return;}setArena(mode==='ranked'?myBg():ARENAS[0]);lobbyShell(mode);
   NET.send(Object.assign({t:mode==='create'?'create':mode==='join'?'join':'queue',mode,code},NET.prof()));}
-function lobbyText(){$('#eyebrow').textContent='';const n=G.players.length,r=G.room;const rc=r&&r.code?'Room code: '+r.code:'';if(G.count!=null)lobbyLine('Starting in '+G.count,false,rc);else if(r&&r.mode==='private')lobbyLine('Room code: '+r.code,false,n+'/6');else if(n)lobbyLine('Waiting for players',true,n+'/6'+(rc?'  ·  '+rc:''));else lobbyLine('Finding game',true,'');
-  const rb=$('#roomBar');if(r&&r.mode==='private'&&G.phase==='lobby'&&G.count==null){rb.hidden=false;const host=r.host===r.you,fill=r.state==='filling';$('#roomInfo').textContent=fill?'Filling the empty seats…':(n+'/6 here  ·  '+(host?'share the code, then press Start game':'waiting for the host to press Start game'));$('#startRoomBtn').hidden=!host||fill;}else rb.hidden=true;}
+function lobbyText(){$('#eyebrow').textContent='';const n=G.players.length,r=G.room;const rc=r&&r.code?'Room code: '+r.code:'';if(G.count!=null)lobbyLine('Starting in '+G.count,false,rc);else if(r&&r.mode==='private')lobbyLine('Room code: '+r.code,false,n+'/'+(r.max||6));else if(n)lobbyLine('Waiting for players',true,n+'/6'+(rc?'  ·  '+rc:''));else lobbyLine('Finding game',true,'');
+  const rb=$('#roomBar');if(r&&r.mode==='private'&&G.phase==='lobby'&&G.count==null){rb.hidden=false;const host=r.host===r.you,fill=r.state==='filling';RS.host=host;RS.n=n;RS.bots=!!r.bots;RS.max=r.max||6;RS.draw();$('#roomSet').hidden=fill;$('#startRoomBtn').hidden=!host||fill;}else rb.hidden=true;}
 function lobbyTick(dt){G.lobbyT+=dt;{const k=Math.floor(G.lobbyT*2.2)%3;if(k!==G.dotK){G.dotK=k;lobbyText();}}for(const p of G.players)if(p.joinT!=null&&p.joinT<1)p.joinT=Math.min(1,p.joinT+dt/.12);}
 function netLobby(m){if(G.phase!=='lobby')return;const first=!G.room;G.room=m;G.mode=m.mode==='ranked'?'ranked':'casual';const old=new Map(G.players.map(p=>[p.pid,p]));
   const list=m.players.map((q,i)=>{let p=old.get(q.pid);if(!p){p=netPlayer(q,m.you);chatSys((p.isHuman?'You':p.name)+' joined');AU.swoosh();if(m.mode==='ranked'&&m.state!=='count')setBub(p,'info',''+p.rating,null,9999);}else old.delete(q.pid);p.slot=i;p.seat=i;p.color=skinCol(p.skin);return p;});
@@ -35083,10 +35092,10 @@ function netResult(m){const bio0=arenaFor(P.rating);P.rating=m.rating;P.stats.ga
   const R={place:m.place,win:m.win,newly,cells,sub:ranked?`Rating ${m.delta>=0?'+':''}${m.delta}  →  ${P.rating}`:(m.mode==='private'?'Private room':'Casual game'),title:m.win?'VICTORY':ORD[m.place]+' PLACE',mode:(ranked?'Ranked game':(m.mode==='private'?'Private room':'Casual game'))+(arenaFor(P.rating).min<bio0.min?'  ·  You dropped down to '+arenaFor(P.rating).name:''),again:m.mode!=='private'};
   // out with the game still going: stay and watch, or press Continue for the summary
   const stillOn=!m.win&&G.players.filter(p=>p.alive&&!p.isHuman).length>=2;if(stillOn)G.settled=R;
-  setTimeout(()=>{if(G.phase==='menu'||G.phase==='over')return;if(stillOn){inputOn(false);specOn(R);return;}
+  setTimeout(()=>{if(G.phase==='menu'||G.phase==='over'||G.phase==='lobby')return;if(stillOn){inputOn(false);specOn(R);return;}
     G.phase='over';inputOn(false);$('#leaveConfirm').hidden=true;G.settled=R;$('#hud').classList.add('lobby');$('#eyebrow').textContent='';$('#ptext').textContent=m.win?'You win':'You fell';$('#turnTxt').textContent='';banner(R.title,R.sub+(m.win?'  ·  Win bonus +'+WIN_BONUS+' tokens':''),3400);if(m.win)victory();
-    setTimeout(()=>{NET.send({t:'leave'});summary();},3300);},m.win?600:1700);}
-function netOver(m){if(!G.settled||G.phase==='over'||G.phase==='menu')return;G.phase='over';specOff();const w=byPid(m.winner);$('#turnTxt').textContent='';if(w)w.happy=3;banner((w?w.name.toUpperCase():'NOBODY')+' WINS','You finished '+ORD[G.settled.place],2600);setTimeout(()=>{NET.send({t:'leave'});summary();},2600);}
+    setTimeout(()=>{if(G.phase!=='over')return;NET.send({t:'leave'});summary();},3300);},m.win?600:1700);}
+function netOver(m){if(!G.settled||G.phase==='over'||G.phase==='menu')return;G.phase='over';specOff();const w=byPid(m.winner);$('#turnTxt').textContent='';if(w)w.happy=3;banner((w?w.name.toUpperCase():'NOBODY')+' WINS','You finished '+ORD[G.settled.place],2600);setTimeout(()=>{if(G.phase!=='over')return;NET.send({t:'leave'});summary();},2600);}
 function gameOver(left){if(G.phase==='over'||G.phase==='menu')return;G.phase='over';inputOn(false);$('#leaveConfirm').hidden=true;NET.send({t:'leave'});if(G.settled){specOff();summary();return;}fadeTo(toMenu);}
 function chatSend(){const i=$('#chatIn'),m=i.value.trim();i.value='';if(!m)return;NET.send({t:'chat',text:m.slice(0,80)});}
 function netChat(m){const p=byPid(m.pid);if(!p)return;chatSay(p,m.text);}
@@ -35102,7 +35111,7 @@ function netOn(m){switch(m.t){
 const inPlay=()=>G.phase!=='menu'&&G.phase!=='lobby'&&G.phase!=='over';
 ROOMS.host=()=>{if(!NET.ok){NET.stat('Not connected to the server',true);return;}fadeTo(()=>startGame('create'));};
 ROOMS.join=c=>{if(!NET.ok){$('#joinErr').textContent='Not connected to the server';return;}$('#joinDlg').hidden=true;fadeTo(()=>startGame('join',c));};
-$('#startRoomBtn').onclick=()=>{NET.send({t:'startroom'});};
+$('#startRoomBtn').onclick=()=>{if(RS.n>=2||RS.bots)NET.send({t:'startroom'});};RS.push=()=>{NET.send({t:'roomset',bots:RS.bots,max:RS.max});};
 
 toMenu();requestAnimationFrame(loop);NET.connect();
 </script>
