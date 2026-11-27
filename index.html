@@ -246,7 +246,7 @@ button[disabled]{opacity:.5;cursor:default;transform:none}button:focus-visible{o
   </div>
 
   <div class="screen" id="title" hidden><div class="mwrap"><div class="tlogo"><h1 id="tH1">GEOFLOAT</h1></div><div class="tsub"><span>A geography party game for six. Take turns naming a place that fits the prompt.</span><span>Too slow and you get zapped. Last one floating wins.</span></div><div class="menu tmenu"><button id="tPlay">Play</button><button class="ghost" id="tHow">How to play</button></div></div></div>
-  <div class="screen" id="menu"><div id="ver">online 9.8</div><div class="fsBtn" role="button" tabindex="0" title="Full screen"><canvas width="12" height="12"></canvas></div><div class="mwrap">
+  <div class="screen" id="menu"><div id="ver">online 9.9</div><div class="fsBtn" role="button" tabindex="0" title="Full screen"><canvas width="12" height="12"></canvas></div><div class="mwrap">
     <h1>GEOFLOAT</h1>
     <div class="rank" id="rankBox"></div>
     <div class="menu"><div class="modes"><button id="rankedBtn">Ranked<small id="rankedSub">Plains</small></button><button id="casualBtn">Play<small>No rating</small></button></div><div class="roomrow"><button class="ghost" id="createBtn">Host room</button><button class="ghost" id="joinBtn">Join</button></div><div id="netStat">Connecting…</div><div class="row3"><button class="ghost" id="shopBtn">Shop</button><button class="ghost" id="custBtn">Customize</button><button class="ghost" id="ladBtn">Ladder</button><button class="ghost" id="statsBtn">Stats</button><button class="ghost" id="howBtn" hidden>How to play</button><button class="ghost" id="menuBack">Back</button></div></div>
@@ -33927,7 +33927,7 @@ function relTier(entry){const pr=G.prompt;if(entry.ext)return 3;if(!pr||!pr.pool
   pr._rk=m;}return pr._rk.get(entry)||fameT(entry);}
 function effectiveTier(p,entry){let t=relTier(entry),note=null;if(p.isHuman){const n=P.recent.filter(x=>x===entry.name).length;if(n>=2&&t>1){t--;note='popular pick';}}return {t,note};}
 function accept(p,entry){p.slow=G.turnEl>6;const {t:tier,note}=effectiveTier(p,entry);const T=TIERS[tier-1];G.used.add(entry.name);G.pAnswers++;if(G.popPending)G.popPending.answered.add(p.seat);p.tokens+=T.tok;p.happy=.9;
-  if(p.isHuman){G.earned+=T.tok;G.given++;if(tier===5)P.stats.unch=(P.stats.unch||0)+1;if(!G.best||tier>G.best.tier)G.best={name:entry.name,tier};P.recent.push(entry.name);if(P.recent.length>60)P.recent.shift();persist();setFB(`${entry.name} — ${T.n}`,true);$('#answer').value='';}
+  if(p.isHuman){G.earned+=hostedGame()?0:T.tok;G.given++;if(tier===5)P.stats.unch=(P.stats.unch||0)+1;if(!G.best||tier>G.best.tier)G.best={name:entry.name,tier};P.recent.push(entry.name);if(P.recent.length>60)P.recent.shift();persist();setFB(`${entry.name} — ${T.n}`,true);$('#answer').value='';}
   setBub(p,'said',entry.name,tier-1,9999,note);if(p.isHuman)$('#wallet').textContent=P.wallet+G.earned;AU.accept(tier-1);if(tier===5){banner('UNCHARTED',entry.name,1100);botSay(['no way','WHAT','how do you know that','insane'],.9);}else if(tier===4&&p.isHuman)botSay(['nice','good one','wow','ok geography nerd'],.5);
   let rescue=false;if(p.balloons<MAXB){p.bar+=p.isHuman?T.bar:Math.min(T.bar,T.bar*.55);const th=THRESH[p.balloons];if(p.bar>=th){p.bar=Math.min(p.bar-th,Math.floor((THRESH[p.balloons+1]||th)*0.3));rescue=true;}}
   if(p.isHuman)updateSide();G.phase='after';G.phaseT=.5;const after=()=>beginTurn(nextAliveFrom(G.cur));G.pendingAfter=rescue?()=>startRescue(p,after):after;}
@@ -33944,13 +33944,13 @@ function eloDelta(place){const bots=G.players.filter(p=>!p.isHuman);let exp=0;fo
 const ORD=['','1ST','2ND','3RD','4TH','5TH','6TH'];
 function settle(left){if(G.settled)return G.settled;const me=G.human;const bio0=arenaFor(P.rating);const place=left?Math.max(2,alive().length):(me.alive?1:(G.placement||alive().length+1));const win=place===1&&!left;P.stats.games++;if(win)P.stats.wins++;if(G.best)P.stats.best=Math.max(P.stats.best,G.best.tier);
   let d=0;if(G.mode==='ranked'){d=eloDelta(place);P.rating=Math.max(100,P.rating+d);P.stats.peak=Math.max(P.stats.peak||1000,P.rating);}
-  if(!left){const bonus=win?WIN_BONUS:0;P.wallet+=G.earned+bonus;P.stats.tokens+=G.earned+bonus;}persist();
-  const newly=FIXED_ARENA?[]:syncUnlocks();const earned=G.earned+(win?WIN_BONUS:0),cells=[['PLACE',ORD[place]+' OF '+G.players.length]];if(G.mode==='ranked')cells.push(['RATING',P.rating+' ('+(d>=0?'+':'')+d+')']);cells.push(['TOKENS','+'+earned]);
+  if(!left){const bonus=(win&&!hostedGame())?WIN_BONUS:0;P.wallet+=G.earned+bonus;P.stats.tokens+=G.earned+bonus;}persist();
+  const newly=FIXED_ARENA?[]:syncUnlocks();const earned=G.earned+((win&&!hostedGame())?WIN_BONUS:0),cells=[['PLACE',ORD[place]+' OF '+G.players.length]];if(G.mode==='ranked')cells.push(['RATING',P.rating+' ('+(d>=0?'+':'')+d+')']);cells.push(['TOKENS','+'+earned]);
   return G.settled={place,win,d,newly,cells,sub:G.mode==='ranked'?`Rating ${d>=0?'+':''}${d}  →  ${P.rating}`:'Casual game',title:win?'VICTORY':ORD[place]+' PLACE',mode:(G.mode==='ranked'?'Ranked game':'Casual game')+(arenaFor(P.rating).min<bio0.min?'  ·  You dropped down to '+arenaFor(P.rating).name:'')};}
 function gameOverLocal(left){if(G.phase==='over'||G.phase==='menu')return;const wasLobby=G.phase==='lobby',was=G.settled;G.phase='over';inputOn(false);$('#leaveConfirm').hidden=true;if(wasLobby){fadeTo(toMenu);return;}
   if(was){specOff();if(left){summary();return;}const w=alive()[0];$('#turnTxt').textContent='';if(w)w.happy=3;banner((w?w.name.toUpperCase():'NOBODY')+' WINS','You finished '+ORD[was.place],2600);setTimeout(()=>{if(G.phase==='over')summary();},2600);return;}
   const r=settle(left);if(left){G.settled=null;const rk=G.mode==='ranked';fadeTo(()=>{toMenu();if(rk&&r.newly&&r.newly.length)arenaUp(r.newly[r.newly.length-1]);else if(rk)leftToast(r.d,r.place);});return;}
-  $('#hud').classList.add('lobby');$('#eyebrow').textContent='';$('#ptext').textContent=r.win?'You win':'You fell';$('#turnTxt').textContent='';banner(r.title,r.sub+(r.win?'  ·  Win bonus +'+WIN_BONUS+' tokens':''),3400);if(r.win)victory();setTimeout(()=>{if(G.phase==='over')summary();},3300);}
+  $('#hud').classList.add('lobby');$('#eyebrow').textContent='';$('#ptext').textContent=r.win?'You win':'You fell';$('#turnTxt').textContent='';banner(r.title,r.sub+((r.win&&!hostedGame())?'  ·  Win bonus +'+WIN_BONUS+' tokens':''),3400);if(r.win)victory();setTimeout(()=>{if(G.phase==='over')summary();},3300);}
 const WIN_BONUS=250;function victory(){try{AU.victory();}catch(e){}const cols=['#ffe680','#ff5d8f','#4aa8ff','#4fe07a','#ffffff','#c07cff'];let k=0;const burst=()=>{for(let i=0;i<Math.round(60*(W+EXL+EXR)/W);i++)G.parts.push({x:rnd(-EXL,W+EXR),y:rnd(-30,0)-EYT,vx:rnd(-40,40),vy:rnd(-60,30),life:rnd(1.2,2.4),c:pick(cols)});if(++k<7)setTimeout(burst,380);};burst();}
 function showOver(o){toMenu();$('#overTitle').textContent=o.title;$('#overSub').textContent=o.sub||'';const cell=(k,v)=>`<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`;$('#overStats').innerHTML=o.cells.map(c=>cell(c[0],c[1])).join('');$('#againBtn').hidden=o.again===false;showSheet('#over');}
 $('#auBtn').addEventListener('click',()=>{AU.click();toMenu();});
@@ -35031,6 +35031,9 @@ window.ITEMS_READY=true;try{syncUnlocks();}catch(e){}
 // a brand-new player starts as a random free animal with a random free balloon colour
 try{if(!SAVE.get('rolled',0)){SAVE.set('rolled',1);if(P.animal==='hippo'&&P.skin==='classic'&&!(P.stats&&P.stats.games)&&!P.wallet){const fa=Object.keys(ANIMALS).filter(k=>!ANIMALS[k].price),fs=Object.keys(SKINS).filter(k=>!SKINS[k].price);if(fa.length){P.animal=fa[Math.floor(Math.random()*fa.length)];if(!P.owned.includes(P.animal))P.owned.push(P.animal);}if(fs.length){P.skin=fs[Math.floor(Math.random()*fs.length)];if(!P.skins.includes(P.skin))P.skins.push(P.skin);}persist();}}}catch(e){}
 
+// hosted (room code) games pay no tokens
+function hostedGame(){return !!(G.priv||(G.room&&G.room.mode==='private'));}
+
 {const PW=150,PH=190,OX=75,OY=140,pc=document.createElement('canvas');pc.width=PW;pc.height=PH;const pg=pc.getContext('2d');pg.imageSmoothingEnabled=false;const dp0=drawPlayer;
 drawPlayer=function(p,opts){if(p.gone)return;if(opts&&opts.menu)return dp0(p,opts);const main=ctx,N=fit.N||1,X0=Math.round(p.x),Y0=Math.round(p.y),fy=p.fallY||0;
   pg.setTransform(1,0,0,1,0,0);pg.clearRect(0,0,PW,PH);pg.setTransform(1,0,0,1,OX-X0,OY-Y0);ctx=pg;NOPS=true;const st=p.state==='falling';if(st)p.fallY=0;try{dp0(p,opts);}finally{ctx=main;NOPS=false;if(st)p.fallY=fy;}
@@ -35077,7 +35080,7 @@ function netBad(m){const p=byPid(m.pid);if(!p)return;if(p.isHuman){const a=$('#a
 function netTyping(m){const p=byPid(m.pid);if(!p||p.isHuman||!p.alive)return;if(m.mode==='ready'){if(!m.text){if(p.bub&&p.bub.mode==='ready')p.bub=null;return;}if(p.bub&&p.bub.mode==='said'&&G.players[G.cur]!==p){}setBub(p,'ready',m.text,null,99);return;}
   if(m.mode==='bad')setBub(p,'bad',m.text+' ✗',null,99);else setBub(p,m.mode==='think'?'think':'typing',m.text,null,99);}
 function netAccept(m){const p=byPid(m.pid);if(!p)return;const tier=m.tier,T=TIERS[tier-1];p.happy=.9;p.tokens+=m.tok;G.pAnswers++;
-  if(p.isHuman){G.earned+=m.tok;G.given++;if(tier===5)P.stats.unch=(P.stats.unch||0)+1;if(!G.best||tier>G.best.tier)G.best={name:m.name,tier};setFB(`${m.name} — ${T.n}`,true);$('#answer').value='';p.bar=m.bar;}
+  if(p.isHuman){G.earned+=hostedGame()?0:m.tok;G.given++;if(tier===5)P.stats.unch=(P.stats.unch||0)+1;if(!G.best||tier>G.best.tier)G.best={name:m.name,tier};setFB(`${m.name} — ${T.n}`,true);$('#answer').value='';p.bar=m.bar;}
   setBub(p,'said',m.name,tier-1,9999,m.note);AU.accept(tier-1);if(tier===5)banner('UNCHARTED',m.name,1100);
   if(m.rescue){p.balloons=m.balloons-1;G.phase='after';G.phaseT=.5;G.pendingAfter=()=>startRescue(p,()=>{if(G.phase==='rescue'){G.phase='after';G.phaseT=99;}});}else{p.balloons=m.balloons;G.phase='after';G.phaseT=99;G.pendingAfter=null;}if(p.isHuman)updateSide();}
 function netZap(m){const i=G.players.findIndex(p=>p.pid===m.pid);if(i<0)return;if(G.bird){const b=G.bird;if(!b.dropped)b.p.balloons=Math.min(MAXB,b.p.balloons+1);G.bird=null;}G.cur=i;G.zapInfo=m;G.fuse=0.01;G.pendingAfter=null;zap(G.players[i]);}
@@ -35087,13 +35090,13 @@ function popBalloon(p){const z=G.zapInfo||{};G.zapInfo=null;G.pops++;const nm=p.
 function netGone(m){const p=byPid(m.pid);if(!p||!p.alive)return;p.alive=false;p.bub=null;p.state='flail';p.fallT=0;p.fallY=0;AU.flail();chatSys(p.name+' left the game');}
 function netResult(m){const bio0=arenaFor(P.rating);P.rating=m.rating;P.stats.games=m.games;P.stats.wins=m.wins;P.stats.peak=Math.max(m.peak||1000,P.rating);if(G.best)P.stats.best=Math.max(P.stats.best||0,G.best.tier);
   if(m.left||G.phase==='menu'||G.phase==='over'){persist();if(G.phase==='menu'){renderRank();renderMenuStats();}if(m.left&&m.mode==='ranked'){const nw=FIXED_ARENA?[]:syncUnlocks();const sh=()=>{if(nw.length&&G.phase==='menu')arenaUp(nw[nw.length-1]);else leftToast(m.delta,m.place);};if(G.phase==='menu')setTimeout(sh,350);else setTimeout(sh,700);}return;}
-  {const bonus=m.win?WIN_BONUS:0;P.wallet+=G.earned+bonus;P.stats.tokens=(P.stats.tokens||0)+G.earned+bonus;}persist();const ranked=m.mode==='ranked';
-  const newly=FIXED_ARENA?[]:syncUnlocks();const earned=G.earned+(m.win?WIN_BONUS:0),cells=[['PLACE',ORD[m.place]+' OF '+m.n]];if(ranked)cells.push(['RATING',P.rating+' ('+(m.delta>=0?'+':'')+m.delta+')']);cells.push(['TOKENS','+'+earned]);
+  {const bonus=(m.win&&m.mode!=='private')?WIN_BONUS:0;P.wallet+=G.earned+bonus;P.stats.tokens=(P.stats.tokens||0)+G.earned+bonus;}persist();const ranked=m.mode==='ranked';
+  const newly=FIXED_ARENA?[]:syncUnlocks();const earned=G.earned+((m.win&&m.mode!=='private')?WIN_BONUS:0),cells=[['PLACE',ORD[m.place]+' OF '+m.n]];if(ranked)cells.push(['RATING',P.rating+' ('+(m.delta>=0?'+':'')+m.delta+')']);cells.push(['TOKENS','+'+earned]);
   const R={place:m.place,win:m.win,newly,cells,sub:ranked?`Rating ${m.delta>=0?'+':''}${m.delta}  →  ${P.rating}`:(m.mode==='private'?'Private room':'Casual game'),title:m.win?'VICTORY':ORD[m.place]+' PLACE',mode:(ranked?'Ranked game':(m.mode==='private'?'Private room':'Casual game'))+(arenaFor(P.rating).min<bio0.min?'  ·  You dropped down to '+arenaFor(P.rating).name:''),again:m.mode!=='private'};
   // out with the game still going: stay and watch, or press Continue for the summary
   const stillOn=!m.win&&G.players.filter(p=>p.alive&&!p.isHuman).length>=2;if(stillOn)G.settled=R;
   setTimeout(()=>{if(G.phase==='menu'||G.phase==='over'||G.phase==='lobby')return;if(stillOn){inputOn(false);specOn(R);return;}
-    G.phase='over';inputOn(false);$('#leaveConfirm').hidden=true;G.settled=R;$('#hud').classList.add('lobby');$('#eyebrow').textContent='';$('#ptext').textContent=m.win?'You win':'You fell';$('#turnTxt').textContent='';banner(R.title,R.sub+(m.win?'  ·  Win bonus +'+WIN_BONUS+' tokens':''),3400);if(m.win)victory();
+    G.phase='over';inputOn(false);$('#leaveConfirm').hidden=true;G.settled=R;$('#hud').classList.add('lobby');$('#eyebrow').textContent='';$('#ptext').textContent=m.win?'You win':'You fell';$('#turnTxt').textContent='';banner(R.title,R.sub+((m.win&&m.mode!=='private')?'  ·  Win bonus +'+WIN_BONUS+' tokens':''),3400);if(m.win)victory();
     setTimeout(()=>{if(G.phase!=='over')return;NET.send({t:'leave'});summary();},3300);},m.win?600:1700);}
 function netOver(m){if(!G.settled||G.phase==='over'||G.phase==='menu')return;G.phase='over';specOff();const w=byPid(m.winner);$('#turnTxt').textContent='';if(w)w.happy=3;banner((w?w.name.toUpperCase():'NOBODY')+' WINS','You finished '+ORD[G.settled.place],2600);setTimeout(()=>{if(G.phase!=='over')return;NET.send({t:'leave'});summary();},2600);}
 function gameOver(left){if(G.phase==='over'||G.phase==='menu')return;G.phase='over';inputOn(false);$('#leaveConfirm').hidden=true;NET.send({t:'leave'});if(G.settled){specOff();summary();return;}fadeTo(toMenu);}
