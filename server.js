@@ -120,7 +120,7 @@ function finish(r) { if (r.state === 'over') return; r.state = 'over'; stopTurn(
 
 /* ---------- web + sockets ---------- */
 let PAGE = null, PAGE_GZ = null;
-function loadPage() { PAGE = fs.readFileSync(path.join(__dirname, 'public', 'index.html')); PAGE_GZ = zlib.gzipSync(PAGE); }
+function loadPage() { const pp = [path.join(__dirname, 'public', 'index.html'), path.join(__dirname, 'index.html')].find(f => fs.existsSync(f)); PAGE = fs.readFileSync(pp); PAGE_GZ = zlib.gzipSync(PAGE); }
 loadPage();
 const server = http.createServer((req, res) => { const u = req.url.split('?')[0];
   if (u === '/' || u === '/index.html') { const gz = /\bgzip\b/.test(req.headers['accept-encoding'] || ''); res.writeHead(200, Object.assign({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }, gz ? { 'Content-Encoding': 'gzip' } : {})); return res.end(gz ? PAGE_GZ : PAGE); }
